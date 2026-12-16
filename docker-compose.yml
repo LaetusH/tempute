@@ -1,0 +1,47 @@
+services:
+  app:
+    build: .
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3000
+      # Timestamps are stored as local time, so app and database need the same time zone.
+      - TZ=${TZ:-Europe/Berlin}
+      - DB_HOST=db
+      - DB_USER=${DB_USER:-tempute}
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set}
+      - DB_NAME=${DB_NAME:-tempute}
+      - DB_CONN_LIMIT=${DB_CONN_LIMIT:-5}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-3600}
+      - COOKIE_NAME=${COOKIE_NAME:-auth_token}
+      - COOKIE_MAX_AGE=${COOKIE_MAX_AGE:-3600}
+    # Loopback only: Docker's port publishing bypasses host firewalls.
+    # Put a reverse proxy with HTTPS in front of it.
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mariadb:11.4
+    environment:
+      - TZ=${TZ:-Europe/Berlin}
+      - MARIADB_ROOT_PASSWORD=${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD must be set}
+      - MARIADB_DATABASE=${DB_NAME:-tempute}
+      - MARIADB_USER=${DB_USER:-tempute}
+      - MARIADB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD must be set}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  db_data:

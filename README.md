@@ -73,3 +73,22 @@ bun run preview
 ```
 
 Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+
+## Deployment with Docker
+
+```bash
+cp .env.example .env          # then fill in the passwords and JWT_SECRET
+docker compose up -d --build
+```
+
+This starts the app and its own MariaDB database. The schema is created from
+[db/init.sql](db/init.sql) on the first start. The app only listens on
+`127.0.0.1` (port `APP_PORT`, default 3000), so put a reverse proxy with HTTPS in
+front of it.
+
+To update to the newest commit:
+
+```bash
+git pull
+docker compose up -d --build
+```
